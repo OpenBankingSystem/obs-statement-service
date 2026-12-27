@@ -1,0 +1,99 @@
+spring:
+  application:
+    name: obs-statement-service
+  threads:
+    virtual:
+      enabled: true
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+    properties:
+      ssl.protocol: TLSv1.3
+      ssl.enabled.protocols: TLSv1.3
+    client-id: obs-statement-service
+    consumer:
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      isolation-level: read_committed
+      max-poll-records: ${STATEMENT_INGEST_MAX_POLL_RECORDS:500}
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+      properties:
+        max.partition.fetch.bytes: 2097152
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+      properties:
+        enable.idempotence: true
+    listener:
+      concurrency: ${STATEMENT_INGEST_CONCURRENCY:3}
+  mvc:
+    async:
+      request-timeout: 10m
+server:
+  port: ${STATEMENT_HTTP_PORT:8080}
+  shutdown: graceful
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,clickHouse
+  tracing:
+    sampling:
+      probability: ${STATEMENT_TRACE_SAMPLE_RATE:0.1}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${STATEMENT_OTLP_ENDPOINT:http://localhost:4318}/v1/traces
+  otlp:
+    metrics:
+      export:
+        url: ${STATEMENT_OTLP_ENDPOINT:http://localhost:4318}/v1/metrics
+statement:
+  policy:
+    hot-retention: ${STATEMENT_HOT_RETENTION:P6M}
+    max-clock-skew: PT5M
+    max-statement-days: ${STATEMENT_MAX_DAYS:366}
+  storage:
+    migrate: ${STATEMENT_CLICKHOUSE_MIGRATE:true}
+    timeout: PT30S
+    export-timeout: PT5M
+    hot:
+      endpoint: ${STATEMENT_HOT_CLICKHOUSE_URL}
+      database: ${STATEMENT_HOT_CLICKHOUSE_DATABASE:obs_statement}
+      username: ${STATEMENT_HOT_CLICKHOUSE_USERNAME}
+      password: ${STATEMENT_HOT_CLICKHOUSE_PASSWORD}
+    cold:
+      endpoint: ${STATEMENT_COLD_CLICKHOUSE_URL}
+      database: ${STATEMENT_COLD_CLICKHOUSE_DATABASE:obs_statement}
+      username: ${STATEMENT_COLD_CLICKHOUSE_USERNAME}
+      password: ${STATEMENT_COLD_CLICKHOUSE_PASSWORD}
+  ingest:
+    operations-topic: ${STATEMENT_OPERATIONS_TOPIC:obs.payment.account-operations.v1}
+    balances-topic: ${STATEMENT_BALANCES_TOPIC:obs.account.day-balances.v1}
+    quarantine-topic: ${STATEMENT_QUARANTINE_TOPIC:obs.statement.quarantine.v1}
+    max-record-bytes: 65536
+    hot:
+      enabled: ${STATEMENT_INGEST_HOT_ENABLED:true}
+      group: obs-statement-hot-v1
+    cold:
+      enabled: ${STATEMENT_INGEST_COLD_ENABLED:true}
+      group: obs-statement-cold-v1
+  dependencies:
+    auth: ${STATEMENT_AUTH_ADDRESS:}
+    account: ${STATEMENT_ACCOUNT_ADDRESS:}
+    certificate: ${STATEMENT_DEPENDENCY_TLS_CERTIFICATE:}
+    private-key: ${STATEMENT_DEPENDENCY_TLS_PRIVATE_KEY:}
+    ca: ${STATEMENT_DEPENDENCY_TLS_CA:}

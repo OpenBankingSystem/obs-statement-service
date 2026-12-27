@@ -1,0 +1,51 @@
+syntax = "proto3";
+package obs.payment.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Kafka topic obs.payment.account-operations.v1, published by obs-payment-service from its
+// transactional outbox when RecordAccountOperation stores a new bank-posted movement.
+// The record key is account_id; the value is UTF-8 protobuf JSON. The owner
+// contract is in obs-payment-service; this is the consumer copy.
+option java_package = "ua.obs.statement.integration.paymentwire";
+option java_multiple_files = true;
+option java_outer_classname = "AccountOperationEventsProtocol";
+
+enum PostedDirection {
+  POSTED_DIRECTION_UNSPECIFIED = 0;
+  POSTED_DIRECTION_INCOMING = 1;
+  POSTED_DIRECTION_OUTGOING = 2;
+}
+
+message AccountOperationEvent {
+  // Must be 1.
+  int32 schema_version = 1;
+  // Canonical UUIDv7, stable across outbox retries.
+  string event_id = 2;
+  // payment.account_operations.operation_id.
+  string operation_id = 3;
+  string client_id = 4;
+  string account_id = 5;
+  // Bank identifier, unique per client and account. Replays carry identical content.
+  string bank_operation_id = 6;
+  PostedDirection direction = 7;
+  // Positive amount in currency minor units.
+  int64 amount_minor = 8;
+  // ISO 4217 alphabetic code of the account.
+  string currency = 9;
+  // Bank posting time.
+  google.protobuf.Timestamp occurred_at = 10;
+  // Bank operational day (YYYY-MM-DD). When omitted, the Europe/Kyiv date of occurred_at.
+  optional string booking_date = 11;
+  // Value date (YYYY-MM-DD) when the bank reports one.
+  optional string value_date = 12;
+  optional string counterparty_iban = 13;
+  optional string counterparty_name = 14;
+  // EDRPOU, RNOKPP or a foreign tax identifier of the counterparty.
+  optional string counterparty_tax_id = 15;
+  optional string purpose = 16;
+  optional string document_number = 17;
+  // Instruction that caused an outgoing movement, when known.
+  optional string payment_id = 18;
+  google.protobuf.Timestamp recorded_at = 19;
+}

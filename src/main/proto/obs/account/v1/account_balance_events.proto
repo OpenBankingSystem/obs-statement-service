@@ -1,0 +1,31 @@
+syntax = "proto3";
+package obs.account.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Kafka topic obs.account.day-balances.v1, published by bank synchronization when the bank
+// closes an operational day for an account. The record key is account_id; the value is
+// UTF-8 protobuf JSON. A later closed_at for the same account and date supersedes an
+// earlier one (re-close after a back-dated correction). Proposed contract.
+option java_package = "ua.obs.statement.integration.accountwire";
+option java_multiple_files = true;
+option java_outer_classname = "AccountBalanceEventsProtocol";
+
+message AccountDayBalanceEvent {
+  // Must be 1.
+  int32 schema_version = 1;
+  // Canonical UUIDv7.
+  string event_id = 2;
+  string client_id = 3;
+  string account_id = 4;
+  // ISO 4217 alphabetic code of the account.
+  string currency = 5;
+  // Bank operational day, YYYY-MM-DD.
+  string balance_date = 6;
+  // Signed minor units. opening + credit - debit must equal closing.
+  int64 opening_balance_minor = 7;
+  int64 closing_balance_minor = 8;
+  int64 debit_turnover_minor = 9;
+  int64 credit_turnover_minor = 10;
+  google.protobuf.Timestamp closed_at = 11;
+}

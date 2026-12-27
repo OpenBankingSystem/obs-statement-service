@@ -1,0 +1,71 @@
+syntax = "proto3";
+package obs.account.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Consumer snapshot of the obs-account-service AccountService, limited to the delegated
+// reads used for statements. Field numbers equal the owner's; omitted fields are ignored.
+option java_package = "ua.obs.statement.integration.accountwire";
+option java_multiple_files = true;
+option java_outer_classname = "StatementAccountProtocol";
+
+service AccountService {
+  rpc ReadAccountForUser(ReadAccountForUserRequest) returns (Account);
+  rpc ListAccountsAcrossCompanies(ListAccountsAcrossCompaniesRequest) returns (CompaniesAccounts);
+  rpc CheckAccessForUser(CheckAccessForUserRequest) returns (AccessDecision);
+}
+
+enum AccountStatus {
+  ACCOUNT_STATUS_UNSPECIFIED = 0;
+  ACCOUNT_STATUS_ACTIVE = 1;
+  ACCOUNT_STATUS_BLOCKED = 2;
+  ACCOUNT_STATUS_CLOSED = 3;
+}
+
+message AccountDetails {
+  string client_id = 1;
+  string company_name = 4;
+  string account_name = 5;
+  string account_number = 7;
+  string currency_code = 9;
+  AccountStatus status = 11;
+}
+
+message Account {
+  string id = 1;
+  AccountDetails data = 2;
+  int64 revision = 3;
+  google.protobuf.Timestamp created_at = 4;
+  google.protobuf.Timestamp updated_at = 5;
+}
+
+message ReadAccountForUserRequest {
+  string corporate_context_token = 1;
+  string account_id = 2;
+}
+
+message ListAccountsAcrossCompaniesRequest {
+  string corporate_context_token = 1;
+  repeated string client_ids = 2;
+}
+
+message CompaniesAccounts { repeated CompanyAccounts companies = 1; }
+
+message CompanyAccounts {
+  string client_id = 1;
+  string name = 2;
+  repeated Account accounts = 3;
+}
+
+message CheckAccessForUserRequest {
+  string corporate_context_token = 1;
+  string account_id = 2;
+  string feature_code = 3;
+  string action = 4;
+}
+
+message AccessDecision {
+  bool allowed = 1;
+  string code = 2;
+  int64 policy_revision = 3;
+}
