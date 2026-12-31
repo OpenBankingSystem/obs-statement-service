@@ -1,6 +1,6 @@
 # OBS Statement Service
 
-Виписки по рахунках корпоративних клієнтів. Сервіс будує їх із власної read-моделі й не звертається до банку на кожен запит. Java 25, Spring Boot 4.0.8, Spring Kafka, Spring MVC + Security, ClickHouse (client-v2). Віртуальні потоки використовуються для HTTP, Kafka-консюмерів і блокуючих gRPC-викликів до Auth/Account.
+Виписки по рахунках корпоративних клієнтів. Сервіс будує їх із власної read-моделі й не звертається до банку на кожен запит. Java 25, Spring Boot 4.0.11, Spring Kafka, Spring MVC + Security, ClickHouse (client-v2). Віртуальні потоки використовуються для HTTP, Kafka-консюмерів і блокуючих gRPC-викликів до Auth/Account.
 
 ## Джерела даних
 
@@ -102,7 +102,7 @@ KAFKA_TOPICS_CLI="docker compose exec -T kafka /opt/kafka/bin/kafka-topics.sh" K
 
 Застосунку потрібні такі змінні:
 
-- `KAFKA_BOOTSTRAP_SERVERS` (локально `localhost:9094`);
+- `KAFKA_BOOTSTRAP_SERVERS` (локально `localhost:9094` і `SPRING_PROFILES_ACTIVE=dev`: брокер із compose без TLS дозволяють лише профілі розробки, див. [політику Kafka](../obs-tls/README.md#kafka));
 - `STATEMENT_HOT_CLICKHOUSE_URL` (локально `http://localhost:18133`)/`_USERNAME`/`_PASSWORD`/`_DATABASE` і такі ж для `COLD` (`http://localhost:18134`);
 - `STATEMENT_AUTH_ADDRESS`, `STATEMENT_ACCOUNT_ADDRESS`;
 - `STATEMENT_DEPENDENCY_TLS_CERTIFICATE`, `STATEMENT_DEPENDENCY_TLS_PRIVATE_KEY`, `STATEMENT_DEPENDENCY_TLS_CA`.
